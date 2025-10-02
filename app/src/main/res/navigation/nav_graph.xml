@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/inicio">
+    <fragment
+        android:id="@+id/inicio"
+        android:name="com.example.movibus.ui.inicio.inicio"
+        android:label="fragment_inicio"
+        tools:layout="@layout/fragment_inicio" />
+    <fragment
+        android:id="@+id/boletos"
+        android:name="com.example.movibus.ui.boletos.boletos"
+        android:label="fragment_boletos"
+        tools:layout="@layout/fragment_boletos" />
+    <fragment
+        android:id="@+id/mapa"
+        android:name="com.example.movibus.ui.mapa.mapa"
+        android:label="fragment_mapa"
+        tools:layout="@layout/fragment_mapa" />
+    <fragment
+        android:id="@+id/menu"
+        android:name="com.example.movibus.ui.menu.menu"
+        android:label="fragment_menu"
+        tools:layout="@layout/fragment_menu" />
+</navigation>

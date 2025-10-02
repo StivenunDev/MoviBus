@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/navigation_home"
+        android:icon="@drawable/ic_inicio"
+        android:title="@string/nav_inicio" />
+
+    <item
+        android:id="@+id/navigation_my_trips"
+        android:icon="@drawable/ic_boleto"
+        android:title="@string/nav_boleto" />
+
+    <item
+        android:id="@+id/navigation_live_map"
+        android:icon="@drawable/ic_map"
+        android:title="@string/nav_map" />
+
+    <item
+        android:id="@+id/navigation_menu"
+        android:icon="@drawable/ic_menu"
+        android:title="@string/nav_menu" />
+</menu>

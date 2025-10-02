@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">MoviBus</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_boleto">Boleto</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_menu">Menu</string>
+</resources>
