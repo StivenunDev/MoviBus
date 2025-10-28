@@ -29,6 +29,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    buildFeatures{
+        viewBinding = true
+    }
 }
 
 dependencies {
@@ -49,6 +53,7 @@ dependencies {
     // Room Database
     implementation(libs.room.runtime)
     implementation(libs.fragment)
+    implementation(libs.coordinatorlayout)
     annotationProcessor(libs.room.compiler)
 
     // Retrofit for API calls

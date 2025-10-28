@@ -1,66 +1,358 @@
 package com.example.movibus.ui.inicio;
 
+import android.app.DatePickerDialog;
+import android.app.Dialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.NavController;
+import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import com.example.movibus.R;
+import com.example.movibus.data.model.Terminal;
+import com.example.movibus.databinding.FragmentInicioBinding;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link inicio#newInstance} factory method to
- * create an instance of this fragment.
- */
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+
 public class inicio extends Fragment {
 
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
+    private FragmentInicioBinding binding;
 
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
+    //variables del slider
+    private imageAdapter adaptadorSlider;
+    private Handler controladorSlider = new Handler(Looper.getMainLooper());
+    private Runnable sliderRunnable;
+    private final int RETARDO_SLIDER = 3500;
 
-    public inicio() {
-        // Required empty public constructor
-    }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment inicio.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static inicio newInstance(String param1, String param2) {
-        inicio fragment = new inicio();
-        Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
-        fragment.setArguments(args);
-        return fragment;
+    // --- Variables para guardar el estado de la búsqueda ---
+    private List<Terminal> terminalesList = new ArrayList<>();
+    private Terminal selectedOrigin = null;
+    private Terminal selectedDestination = null;
+    private Calendar calendarIda = Calendar.getInstance();
+    private Calendar calendarRegreso = Calendar.getInstance();
+    private boolean isRegresoActivo = false;
+
+
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        // Infla el layout usando ViewBinding
+        binding = FragmentInicioBinding.inflate(inflater, container, false);
+        return binding.getRoot();
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        configurarImageSlider();
+        setupListeners();
+        cargarDatosIniciales();
+        actualizarFechaUI(); // Actualiza la UI de fechas al inicio
+    }
+
+
+
+    // para el dialogo de login
+    private void setupListeners() {
+        // Listener para el texto "Iniciar sesión"
+        binding.loginText.setOnClickListener(v -> mostrarDialogoLogin());
+        binding.createAccountText.setOnClickListener(v -> mostrarDialogoLogin());
+        // Listeners para Origen y Destino
+        binding.originValue.setOnClickListener(v -> mostrarSheetUbicacion(true));
+        binding.destinationValue.setOnClickListener(v -> mostrarSheetUbicacion(false));
+
+        // Listeners para Fechas
+        binding.idaLayout.setOnClickListener(v -> mostraraPickerFechas(true));
+        binding.regresoLayout.setOnClickListener(v -> {
+            if (isRegresoActivo) {
+                mostraraPickerFechas(false);
+            } else {
+                Toast.makeText(getContext(), "Seleccione primero una fecha de ida", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Listener para el botón de búsqueda
+        binding.searchButton.setOnClickListener(v -> realizarBusqueda());
+    }
+
+
+
+
+
+    // NUEVO MÉTODO para abrir la web
+    private void abrirpaginaRegistroWeb() {
+        // Reemplaza esta URL con la URL real de tu página de registro
+        String url = "https://www.tu-pagina-web.com/registro";
+
+        Intent intencion = new Intent(Intent.ACTION_VIEW);
+        intencion.setData(Uri.parse(url));
+        startActivity(intencion);
+    }
+
+
+    private void mostrarDialogoLogin() {
+        final Dialog dialogo = new Dialog(getContext());
+        dialogo.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialogo.setContentView(R.layout.dialogo_login);
+
+        // --- SOLUCIÓN AL PROBLEMA VISUAL ---
+        // Aplicamos el fondo que creamos y ajustamos el tamaño.
+        if (dialogo.getWindow() != null) {
+            dialogo.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialogo.getWindow().setBackgroundDrawableResource(R.drawable.dialogo_background); // ¡LA LÍNEA CLAVE!
+        }
+
+
+        // Referencias a los componentes dentro del diálogo
+        MaterialButton botonLogin = dialogo.findViewById(R.id.btn_login);
+        TextView createAccountTextInDialog = dialogo.findViewById(R.id.lbl_crear_cuenta);
+
+
+        botonLogin.setOnClickListener(v -> {
+            // Lógica para el inicio de sesión
+            dialogo.dismiss();
+            Toast.makeText(getContext(), "Iniciando sesión...", Toast.LENGTH_SHORT).show();
+        });
+
+        // Este es el texto DENTRO del diálogo, que sí redirige a la web.
+        createAccountTextInDialog.setOnClickListener(v -> {
+            dialogo.dismiss();
+            abrirpaginaRegistroWeb();
+        });
+
+        dialogo.show();
+
+    }
+
+
+
+    private void configurarImageSlider() {
+        // Reemplazamos la lista de drawables por una lista de URLs (String)
+        List<String> sliderImageUrls = new ArrayList<>();
+        // Estas son URLs de ejemplo. Aquí pondrías las que te lleguen del backend.
+        sliderImageUrls.add("https://images.adsttc.com/media/images/5b0e/aee0/f197/ccc1/fc00/0106/newsletter/VISTA_3.jpg?1527688919");
+        sliderImageUrls.add("https://transportesmg.com.pe/wp-content/uploads/2022/04/WhatsApp-Image-2022-03-29-at-10.00.58-AM-2.jpeg");
+        sliderImageUrls.add("https://gestion.pe/resizer/f_dnALX7Yzwzeg-DrwRCrzSZPfY=/726x450/smart/filters:format(jpeg):quality(75)/arc-anglerfish-arc2-prod-elcomercio.s3.amazonaws.com/public/XOLM3VQR65FJZOX22XOB57V5VY.jpg");
+
+        // El resto del código funciona exactamente igual
+        adaptadorSlider = new imageAdapter(sliderImageUrls);
+        binding.imageSlider.setAdapter(adaptadorSlider);
+
+        configurarSliderDots(sliderImageUrls.size());
+
+        binding.imageSlider.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                super.onPageSelected(position);
+                actualizarSliderDots(position);
+                controladorSlider.removeCallbacks(sliderRunnable);
+                controladorSlider.postDelayed(sliderRunnable, RETARDO_SLIDER);
+            }
+        });
+
+        iniciarAutoSlider(sliderImageUrls.size());
+    }
+
+
+
+
+// para el adaptador del slider
+
+    private void configurarSliderDots(int count) { // los dots son puntos que se usa para hacer referencia a una imagen
+        binding.sliderDots.removeAllViews();
+        ImageView[] dots = new ImageView[count];
+        for (int i = 0; i < count; i++) {
+            dots[i] = new ImageView(getContext());
+            dots[i].setImageDrawable(ContextCompat.getDrawable(getContext(), R.drawable.punto_inactivo_slider));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            params.setMargins(8, 0, 8, 0);
+            binding.sliderDots.addView(dots[i], params);
+        }
+        // Marcar el primer punto como activo
+        if (dots.length > 0) {
+            dots[0].setImageDrawable(ContextCompat.getDrawable(getContext(), R.drawable.punto_activo_slider));
+        }
+    }
+
+    private void actualizarSliderDots(int currentPosition) {
+        int cantidadDotsCreados = binding.sliderDots.getChildCount();
+
+        for (int i = 0; i < cantidadDotsCreados; i++) {
+            ImageView dot = (ImageView) binding.sliderDots.getChildAt(i);
+            if (i == currentPosition) {
+                dot.setImageDrawable(ContextCompat.getDrawable(getContext(), R.drawable.punto_activo_slider));
+            } else {
+                dot.setImageDrawable(ContextCompat.getDrawable(getContext(), R.drawable.punto_inactivo_slider));
+            }
+        }
+    }
+
+    private void iniciarAutoSlider(final int count) {
+        sliderRunnable = () -> {
+            int ItemActual = binding.imageSlider.getCurrentItem();
+            int ItemSiguiente = (ItemActual + 1) % count;
+            binding.imageSlider.setCurrentItem(ItemSiguiente, true);
+        };
+        controladorSlider.postDelayed(sliderRunnable, RETARDO_SLIDER);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Detiene el slider cuando el fragmento no está visible para ahorrar recursos
+        controladorSlider.removeCallbacks(sliderRunnable);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Reanuda el slider cuando el fragmento vuelve a ser visible
+        if (adaptadorSlider != null) {
+            controladorSlider.postDelayed(sliderRunnable, RETARDO_SLIDER);
         }
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_inicio, container, false);
+    public void onDestroyView() {
+        super.onDestroyView();
+        // Limpia la referencia al binding para evitar fugas de memoria
+        binding = null;
     }
+
+
+
+
+
+
+
+
+
+    // funcionamiento del adaptador de ubicación
+
+    private void cargarDatosIniciales() {
+        // --- DATOS DE PRUEBA ---
+        // En el futuro, estos datos vendrán del ViewModel
+        terminalesList.add(new Terminal(1, "Trujillo - Terrapuerto"));
+        terminalesList.add(new Terminal(2, "Lima - Plaza Norte"));
+        terminalesList.add(new Terminal(3, "Chiclayo - Agencia Central"));
+        terminalesList.add(new Terminal(4, "Piura - Terminal Terrestre"));
+        terminalesList.add(new Terminal(5, "Arequipa - Terrapuerto"));
+        terminalesList.add(new Terminal(6, "Cusco - Terminal Terrestre"));
+    }
+
+    private void mostrarSheetUbicacion(boolean isOrigin) {
+        BottomSheetDialog bottomSheet = new BottomSheetDialog(getContext());
+        View sheetView = LayoutInflater.from(getContext()).inflate(R.layout.bottomsheet_select_ubicacion, null);
+
+        TextView title = sheetView.findViewById(R.id.lbl_bottomsheet_title);
+        RecyclerView recyclerView = sheetView.findViewById(R.id.recycler_view_ubicacion);
+
+        title.setText(isOrigin ? "Selecciona Origen" : "Selecciona Destino");
+
+        ubicacionAdapter adapter = new ubicacionAdapter(terminalesList, terminal -> {
+            if (isOrigin) {
+                selectedOrigin = terminal;
+                binding.originValue.setText(terminal.getNombre());
+            } else {
+                selectedDestination = terminal;
+                binding.destinationValue.setText(terminal.getNombre());
+            }
+            bottomSheet.dismiss();
+        });
+
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setAdapter(adapter);
+
+        bottomSheet.setContentView(sheetView);
+        bottomSheet.show();
+    }
+
+    private void mostraraPickerFechas(boolean isIda) {
+        Calendar calendarioMostrar = isIda ? calendarIda : calendarRegreso;
+
+        DatePickerDialog.OnDateSetListener dateSetListener = (view, year, month, dayOfMonth) -> {
+            if (isIda) {
+                calendarIda.set(year, month, dayOfMonth);
+                isRegresoActivo = true; // Habilitar regreso una vez que se elige ida
+                // Si la fecha de regreso es anterior a la de ida, se resetea
+                if (calendarRegreso.before(calendarIda)) {
+                    calendarRegreso.setTime(calendarIda.getTime());
+                }
+            } else {
+                calendarRegreso.set(year, month, dayOfMonth);
+            }
+            actualizarFechaUI();
+        };
+
+        DatePickerDialog datePickerDialog = new DatePickerDialog(getContext(), dateSetListener,
+                calendarioMostrar.get(Calendar.YEAR),
+                calendarioMostrar.get(Calendar.MONTH),
+                calendarioMostrar.get(Calendar.DAY_OF_MONTH));
+
+        // La fecha mínima para 'Ida' es hoy. Para 'Regreso' es la fecha de 'Ida'.
+        datePickerDialog.getDatePicker().setMinDate(isIda ? System.currentTimeMillis() : calendarIda.getTimeInMillis());
+        datePickerDialog.show();
+    }
+
+    private void actualizarFechaUI() {
+
+        SimpleDateFormat sdf = new SimpleDateFormat("EEE, d MMM", Locale.getDefault()); // sdf, acronimo de SimpleDateFormat (formato de fecha simple)
+
+        // Actualizar UI de fecha de ida
+        binding.idaDate.setText(sdf.format(calendarIda.getTime()));
+
+        // Actualizar UI de fecha de regreso
+        if (isRegresoActivo) {
+            binding.regresoDate.setText(sdf.format(calendarRegreso.getTime()));
+            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black));
+        } else {
+            binding.regresoDate.setText("Opcional");
+            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), R.color.purple));
+        }
+    }
+
+    private void realizarBusqueda() {
+        if (selectedOrigin == null) {
+            Toast.makeText(getContext(), "Por favor, seleccione un origen.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (selectedDestination == null) {
+            Toast.makeText(getContext(), "Por favor, seleccione un destino.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Navegamos al siguiente fragmento
+        NavController navController = Navigation.findNavController(getActivity(), R.id.resultadoBusqueda);
+        navController.navigate(R.id.action_inicio_to_searchResults);
+    }
+
 }
