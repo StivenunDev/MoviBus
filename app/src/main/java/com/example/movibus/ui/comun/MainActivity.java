@@ -1,6 +1,7 @@
 package com.example.movibus.ui.comun;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -34,13 +35,10 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-
-
-
-
         // Obtén el NavHostFragment y el NavController correctamente
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
+
 
 
         if (navHostFragment == null) {
@@ -51,6 +49,15 @@ public class MainActivity extends AppCompatActivity {
 
         // Configura la navegación con el BottomNavigationView
         NavigationUI.setupWithNavController(binding.navView, navController);
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            if (destination.getId() == R.id.resultadoBusqueda) {
+                // Ocultar la barra de navegación inferior (full screen)
+                binding.navView.setVisibility(View.GONE);
+            } else {
+                // Mostrar la barra de navegación inferior en el resto de fragmentos
+                binding.navView.setVisibility(View.VISIBLE);
+            }
+        });
 
     }
 

@@ -1,19 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.resultadoBusqueda.resultadoBusqueda"
+    android:background="@android:color/white"> <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/lbl_informacion_busqueda"
+    <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Trujillo -> Lima (mar., 7 oct.)"
-        android:padding="16dp"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:background="?attr/colorPrimary"
-        android:textColor="?attr/colorOnPrimary"/>
+        android:background="?attr/colorPrimary">
+
+        <TextView
+            android:id="@+id/lbl_informacion_busqueda"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Trujillo -> Lima (mar., 7 oct.)"
+            android:padding="16dp"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnPrimary"
+            android:layout_toStartOf="@id/close_button"/>
+
+        <ImageButton
+            android:id="@+id/close_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Cerrar resultados"
+            android:src="@drawable/ic_close"
+            android:tint="?attr/colorOnPrimary"
+            tools:ignore="RtlHardcoded" />
+    </RelativeLayout>
+
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view_resultados"
@@ -22,3 +46,4 @@
         android:paddingVertical="8dp"/>
 
 </LinearLayout>
+</FrameLayout>

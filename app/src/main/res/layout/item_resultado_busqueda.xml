@@ -107,19 +107,20 @@
                 android:text="54 Disponibles"
                 android:textStyle="bold"/>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Desde "/>
 
-            <TextView
-                android:id="@+id/price_text"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_buscar"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="S/. 60.00"
-                android:textSize="20sp"
+                android:text="S/. 60.00 \u203a\u203a"
+                android:textColor="@color/purple"
+                android:textSize="16dp"
                 android:textStyle="bold"
-                android:textColor="@color/purple"/>
+                app:cornerRadius="40dp"
+                app:strokeColor="@color/purple"
+                app:strokeWidth="2dp" />
+
 
         </LinearLayout>
     </LinearLayout>

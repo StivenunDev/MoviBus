@@ -18,6 +18,40 @@
             app:destination="@id/resultadoBusqueda" />
     </fragment>
     <fragment
+        android:id="@+id/resultadoBusqueda"
+        android:name="com.example.movibus.ui.resultadoBusqueda.resultadoBusqueda"
+        android:label="resultadoBusqueda" >
+        <action
+            android:id="@+id/action_resultadoBusqueda_to_seleccionAsientoFragmento"
+            app:destination="@id/seleccionAsientoFragmento" />
+    </fragment>
+    <fragment
+        android:id="@+id/seleccionAsientoFragmento"
+        android:name="com.example.movibus.ui.selecAsientos.SeleccionAsiento"
+        android:label="fragment_seleccion_asiento"
+        tools:layout="@layout/fragment_seleccion_asiento">
+
+        <argument
+            android:name="origenId"
+            app:argType="integer" />
+        <argument
+            android:name="origenNombre"
+            app:argType="string" />
+        <argument
+            android:name="destinoId"
+            app:argType="integer" />
+        <argument
+            android:name="destinoNombre"
+            app:argType="string" />
+        <argument
+            android:name="fechaIda"
+            app:argType="long" />
+        <argument
+            android:name="fechaRegreso"
+            app:argType="long"
+            android:defaultValue="0L" />
+    </fragment>
+    <fragment
         android:id="@+id/boletos"
         android:name="com.example.movibus.ui.boletos.boletos"
         android:label="fragment_boletos"
@@ -32,9 +66,6 @@
         android:name="com.example.movibus.ui.menu.menu"
         android:label="fragment_menu"
         tools:layout="@layout/fragment_menu" />
-    <fragment
-        android:id="@+id/resultadoBusqueda"
-        android:name="com.example.movibus.ui.resultadoBusqueda.resultadoBusqueda"
-        android:label="resultadoBusqueda" />
+
 
 </navigation>

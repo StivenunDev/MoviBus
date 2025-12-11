@@ -10,13 +10,19 @@ import com.example.movibus.R;
 import com.example.movibus.data.model.viajeProgramado; // Import del modelo
 import java.util.List;
 import java.util.Locale;
+import com.google.android.material.button.MaterialButton;
 
 public class resultadoBusquedaAdapter extends RecyclerView.Adapter<resultadoBusquedaAdapter.ResultViewHolder> {
 
     private final List<viajeProgramado> viajes;
+    private final OnItemClickListener listener;
 
-    public resultadoBusquedaAdapter(List<viajeProgramado> viajes) {
+    public interface OnItemClickListener {
+        void onItemClick(viajeProgramado viaje);
+    }
+    public resultadoBusquedaAdapter(List<viajeProgramado> viajes, OnItemClickListener listener) {
         this.viajes = viajes;
+        this.listener = listener;
     }
 
     @NonNull
@@ -30,6 +36,13 @@ public class resultadoBusquedaAdapter extends RecyclerView.Adapter<resultadoBusq
     public void onBindViewHolder(@NonNull ResultViewHolder holder, int position) {
         viajeProgramado viaje = viajes.get(position);
         holder.bind(viaje);
+
+        // 🔑 Modificación: Asignar el click listener al botón 'btn_buscar'
+        holder.buscarButton.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(viaje);
+            }
+        });
     }
 
     @Override
@@ -38,12 +51,14 @@ public class resultadoBusquedaAdapter extends RecyclerView.Adapter<resultadoBusq
     }
 
     static class ResultViewHolder extends RecyclerView.ViewHolder {
-        // Declarar todas las vistas del item_search_result.xml
-        private TextView serviceType, departureTime, departureTerminal, arrivalTime, arrivalTerminal, duration, seatsAvailable, price;
+        // 🔑 Se elimina la referencia al TextView de precio
+        private TextView serviceType, departureTime, departureTerminal, arrivalTime, arrivalTerminal, duration, seatsAvailable;
+        private MaterialButton buscarButton; // 🔑 Nuevo: Referencia al botón
 
         public ResultViewHolder(@NonNull View itemView) {
             super(itemView);
-            // Encontrar todas las vistas por su ID
+
+            // ... (búsqueda de TextViews existentes)
             serviceType = itemView.findViewById(R.id.service_type_text);
             departureTime = itemView.findViewById(R.id.departure_time_text);
             departureTerminal = itemView.findViewById(R.id.departure_terminal_text);
@@ -51,7 +66,9 @@ public class resultadoBusquedaAdapter extends RecyclerView.Adapter<resultadoBusq
             arrivalTerminal = itemView.findViewById(R.id.arrival_terminal_text);
             duration = itemView.findViewById(R.id.duration_text);
             seatsAvailable = itemView.findViewById(R.id.seats_available_text);
-            price = itemView.findViewById(R.id.price_text);
+
+            // 🔑 Encontrar el nuevo botón por su ID
+            buscarButton = itemView.findViewById(R.id.btn_buscar);
         }
 
         public void bind(viajeProgramado viaje) {
@@ -62,7 +79,11 @@ public class resultadoBusquedaAdapter extends RecyclerView.Adapter<resultadoBusq
             arrivalTerminal.setText(viaje.getTerminalLlegada());
             duration.setText(viaje.getDuracionViaje());
             seatsAvailable.setText(String.format(Locale.getDefault(), "%d Disponibles", viaje.getAsientosDisponibles()));
-            price.setText(String.format(Locale.getDefault(), "S/. %.2f", viaje.getPrecio()));
+
+            // 🔑 Modificación: Formatear el texto del botón con el precio
+            buscarButton.setText(String.format(Locale.getDefault(), "S/. %.2f >>", viaje.getPrecio()));
         }
     }
+
+
 }

@@ -39,9 +39,14 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
+// Imports nuevos necesarios
+import androidx.lifecycle.ViewModelProvider;
+import com.example.movibus.ui.inicio.viewmodel.inicioViewmodel;
+
 public class inicio extends Fragment {
 
     private FragmentInicioBinding binding;
+    private inicioViewmodel viewModel; // Instancia del ViewModel
 
     //variables del slider
     private imageAdapter adaptadorSlider;
@@ -59,6 +64,12 @@ public class inicio extends Fragment {
     private boolean isRegresoActivo = false;
 
 
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Inicializar el ViewModel usando ViewModelProvider
+        viewModel = new ViewModelProvider(this).get(inicioViewmodel.class);
+    }
 
     @Nullable
     @Override
@@ -73,10 +84,26 @@ public class inicio extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         configurarImageSlider();
         setupListeners();
-        cargarDatosIniciales();
+        setupObservers();
         actualizarFechaUI(); // Actualiza la UI de fechas al inicio
+        viewModel.cargarTerminales();
     }
 
+    // NUEVO MÉTODO para observar LiveData del ViewModel
+    private void setupObservers() {
+        viewModel.getTerminales().observe(getViewLifecycleOwner(), terminales -> {
+// 🔑 CORRECCIÓN CLAVE 2A: Guardar la lista de terminales en la variable de instancia
+            if (terminales != null) {
+                this.terminalesList = terminales;
+            }
+        });
+
+        viewModel.getError().observe(getViewLifecycleOwner(), error -> {
+            if (error != null && !error.isEmpty()) {
+                Toast.makeText(getContext(), "Error al cargar terminales: " + error, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
 
 
     // para el dialogo de login
@@ -90,16 +117,10 @@ public class inicio extends Fragment {
 
         // Listeners para Fechas
         binding.idaLayout.setOnClickListener(v -> mostraraPickerFechas(true));
-        binding.regresoLayout.setOnClickListener(v -> {
-            if (isRegresoActivo) {
-                mostraraPickerFechas(false);
-            } else {
-                Toast.makeText(getContext(), "Seleccione primero una fecha de ida", Toast.LENGTH_SHORT).show();
-            }
-        });
+        binding.regresoLayout.setOnClickListener(v -> mostraraPickerFechas(false));
 
         // Listener para el botón de búsqueda
-        binding.searchButton.setOnClickListener(v -> realizarBusqueda());
+        binding.searchButton.setOnClickListener(this::realizarBusqueda);
     }
 
 
@@ -152,7 +173,6 @@ public class inicio extends Fragment {
     }
 
 
-
     private void configurarImageSlider() {
         // Reemplazamos la lista de drawables por una lista de URLs (String)
         List<String> sliderImageUrls = new ArrayList<>();
@@ -179,8 +199,6 @@ public class inicio extends Fragment {
 
         iniciarAutoSlider(sliderImageUrls.size());
     }
-
-
 
 
 // para el adaptador del slider
@@ -248,29 +266,30 @@ public class inicio extends Fragment {
         // Limpia la referencia al binding para evitar fugas de memoria
         binding = null;
     }
-
-
-
-
-
-
-
-
-
-    // funcionamiento del adaptador de ubicación
-
-    private void cargarDatosIniciales() {
-        // --- DATOS DE PRUEBA ---
-        // En el futuro, estos datos vendrán del ViewModel
-        terminalesList.add(new Terminal(1, "Trujillo - Terrapuerto"));
-        terminalesList.add(new Terminal(2, "Lima - Plaza Norte"));
-        terminalesList.add(new Terminal(3, "Chiclayo - Agencia Central"));
-        terminalesList.add(new Terminal(4, "Piura - Terminal Terrestre"));
-        terminalesList.add(new Terminal(5, "Arequipa - Terrapuerto"));
-        terminalesList.add(new Terminal(6, "Cusco - Terminal Terrestre"));
-    }
-
     private void mostrarSheetUbicacion(boolean isOrigin) {
+
+        List<Terminal> fullList = viewModel.getTerminales().getValue();
+        if (fullList == null || fullList.isEmpty()) {
+            Toast.makeText(getContext(), "Cargando ubicaciones. Intenta de nuevo en un momento.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Determinar qué terminal NO se debe mostrar
+        Terminal otherTerminal = isOrigin ? selectedDestination : selectedOrigin;
+
+        // 🔑 Filtrar la lista
+        List<Terminal> filteredList = new ArrayList<>();
+        for (Terminal terminal : fullList) {
+            if (otherTerminal == null || terminal.getId_terminal() != otherTerminal.getId_terminal()) {
+                filteredList.add(terminal);
+            }
+        }
+
+        if (filteredList.isEmpty()) {
+            Toast.makeText(getContext(), "No hay otras ubicaciones disponibles.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         BottomSheetDialog bottomSheet = new BottomSheetDialog(getContext());
         View sheetView = LayoutInflater.from(getContext()).inflate(R.layout.bottomsheet_select_ubicacion, null);
 
@@ -279,7 +298,7 @@ public class inicio extends Fragment {
 
         title.setText(isOrigin ? "Selecciona Origen" : "Selecciona Destino");
 
-        ubicacionAdapter adapter = new ubicacionAdapter(terminalesList, terminal -> {
+        ubicacionAdapter adapter = new ubicacionAdapter(filteredList, terminal -> { // Usamos filteredList
             if (isOrigin) {
                 selectedOrigin = terminal;
                 binding.originValue.setText(terminal.getNombre());
@@ -303,13 +322,16 @@ public class inicio extends Fragment {
         DatePickerDialog.OnDateSetListener dateSetListener = (view, year, month, dayOfMonth) -> {
             if (isIda) {
                 calendarIda.set(year, month, dayOfMonth);
-                isRegresoActivo = true; // Habilitar regreso una vez que se elige ida
-                // Si la fecha de regreso es anterior a la de ida, se resetea
+                // La flag 'isRegresoActivo' NO se modifica aquí. Solo se hace si el usuario selecciona el regreso.
+
+                // Si la fecha de regreso es anterior a la de ida (o si era el día actual y el día actual se movió)
                 if (calendarRegreso.before(calendarIda)) {
+                    // Mover la fecha de regreso al día de ida si es anterior.
                     calendarRegreso.setTime(calendarIda.getTime());
                 }
             } else {
                 calendarRegreso.set(year, month, dayOfMonth);
+                isRegresoActivo = true; // 🔑 El usuario ha seleccionado una fecha de regreso, activamos la flag.
             }
             actualizarFechaUI();
         };
@@ -334,25 +356,44 @@ public class inicio extends Fragment {
         // Actualizar UI de fecha de regreso
         if (isRegresoActivo) {
             binding.regresoDate.setText(sdf.format(calendarRegreso.getTime()));
-            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black));
+            binding.regresoDate.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black)); // Aseguramos que el valor es negro
+            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black)); // Aseguramos que el label es negro
         } else {
             binding.regresoDate.setText("Opcional");
-            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), R.color.purple));
+            binding.regresoDate.setTextColor(ContextCompat.getColor(getContext(), R.color.purple)); // Mantenemos color opcional
+            binding.regresoText.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black)); // Mantenemos el label visible
         }
     }
 
-    private void realizarBusqueda() {
-        if (selectedOrigin == null) {
-            Toast.makeText(getContext(), "Por favor, seleccione un origen.", Toast.LENGTH_SHORT).show();
+    private void realizarBusqueda(View view) { // El argumento 'view' es la clave
+        if (selectedOrigin == null || selectedDestination == null) {
+            Toast.makeText(getContext(), "Por favor, seleccione un origen y destino.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (selectedDestination == null) {
-            Toast.makeText(getContext(), "Por favor, seleccione un destino.", Toast.LENGTH_SHORT).show();
+        // Validación Adicional: Origen y destino no pueden ser iguales
+        if (selectedOrigin.getId_terminal() == selectedDestination.getId_terminal()) {
+            Toast.makeText(getContext(), "El origen y el destino no pueden ser el mismo.", Toast.LENGTH_SHORT).show();
             return;
         }
-        // Navegamos al siguiente fragmento
-        NavController navController = Navigation.findNavController(getActivity(), R.id.resultadoBusqueda);
-        navController.navigate(R.id.action_inicio_to_searchResults);
+        // Crear un Bundle para pasar los argumentos de la búsqueda
+        Bundle bundle = new Bundle();
+        bundle.putInt("origenId", selectedOrigin.getId_terminal());
+        bundle.putString("origenNombre", selectedOrigin.getNombre());
+        bundle.putInt("destinoId", selectedDestination.getId_terminal());
+        bundle.putString("destinoNombre", selectedDestination.getNombre());
+        bundle.putLong("fechaIda", calendarIda.getTimeInMillis()); // Pasar fecha como Long
+
+        if (isRegresoActivo) {
+            bundle.putLong("fechaRegreso", calendarRegreso.getTimeInMillis());
+        }
+
+
+        // Usamos Navigation.findNavController(view) para obtener el controlador
+        // a partir de la vista del botón, que está en el Fragmento.
+        NavController navController = Navigation.findNavController(view);
+
+        // Navegamos al siguiente fragmento, pasando el bundle con los datos.
+        navController.navigate(R.id.action_inicio_to_searchResults, bundle);
     }
 
 }
